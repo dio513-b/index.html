@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070914">
+<title>VOIDBOUND: Echoes of the Last Cycle</title>
+<style>
+:root{--ink:#e8eaff;--muted:#9ba3c5;--cyan:#68e6f4;--violet:#a88bff;--red:#ff667d;--gold:#ffd98a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070914;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;background:#080b18}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(1,2,12,.72) 100%)}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 12px)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.brand{font-size:10px;letter-spacing:.28em;color:#9da9d6;font-weight:800;text-shadow:0 0 15px #8e75ff}
+.room{font-size:11px;color:#d4d8ff;text-align:right;letter-spacing:.1em}
+.panel{background:linear-gradient(135deg,rgba(18,23,48,.88),rgba(8,12,29,.72));border:1px solid rgba(151,168,255,.25);box-shadow:0 8px 30px #0008,inset 0 1px #ffffff12;backdrop-filter:blur(12px);border-radius:12px}
+.stats{margin-top:8px;width:min(220px,58vw);padding:9px 10px}
+.statline{display:flex;justify-content:space-between;font-size:10px;color:#c5cbe8;margin:4px 0}
+.bar{height:7px;background:#252943;border-radius:20px;overflow:hidden;border:1px solid #ffffff12}
+.fill{height:100%;width:100%;border-radius:20px;transition:width .15s}
+#hpFill{background:linear-gradient(90deg,#ff536f,#ff9c91);box-shadow:0 0 12px #ff5b7a}
+#xpFill{background:linear-gradient(90deg,#6a8cff,#bd8dff);box-shadow:0 0 12px #8e78ff}
+#bossBar{display:none;position:absolute;top:calc(env(safe-area-inset-top) + 14px);left:50%;transform:translateX(-50%);width:min(48vw,280px);padding:7px 10px;text-align:center}
+#bossName{font-size:9px;letter-spacing:.2em;color:#ffb5c3;margin-bottom:5px}
+#bossFill{height:6px;background:linear-gradient(90deg,#ff536f,#ffbd8b);width:100%}
+#rightStats{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 46px);text-align:right;font-size:10px;line-height:1.8;color:#b9c3e8;text-shadow:0 2px 6px #000}
+#minimap{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 8px);width:74px;height:58px;border-radius:8px;border:1px solid #a9b5ff44;background:#090e22cc}
+#controls{position:absolute;inset:0;pointer-events:none}
+#stickBase{position:absolute;left:22px;bottom:calc(env(safe-area-inset-bottom) + 25px);width:124px;height:124px;border-radius:50%;background:#c5d0ff12;border:1px solid #b9c8ff55;box-shadow:inset 0 0 25px #8298ff14;pointer-events:auto;touch-action:none}
+#stick{position:absolute;width:52px;height:52px;border-radius:50%;left:35px;top:35px;background:radial-gradient(circle at 35% 30%,#e5e9ffb8,#8b9bdb55);border:1px solid #e4e9ff88;box-shadow:0 0 18px #8eaaff55}
+.action{position:absolute;pointer-events:auto;touch-action:none;border-radius:50%;border:1px solid #c7d2ff88;color:white;background:radial-gradient(circle at 35% 25%,#8c83e8dd,#34315dbb 65%,#171a36dd);box-shadow:0 0 24px #8072ff55,inset 0 1px #fff5;font-weight:900;letter-spacing:.04em}
+.action:active{transform:scale(.94);filter:brightness(1.3)}
+#attack{right:22px;bottom:calc(env(safe-area-inset-bottom) + 38px);width:82px;height:82px;font-size:12px}
+#dash{right:116px;bottom:calc(env(safe-area-inset-bottom) + 30px);width:58px;height:58px;font-size:9px}
+#nova{right:22px;bottom:calc(env(safe-area-inset-bottom) + 132px);width:60px;height:60px;font-size:9px;border-color:#79eaffaa;background:radial-gradient(circle at 35% 25%,#54c9e8dd,#244b72dd 70%,#10213c)}
+#interact{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 18px);display:none;border-radius:22px;padding:12px 18px;font-size:11px}
+#hint{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);font-size:10px;color:#dce4ff;text-align:center;letter-spacing:.14em;text-shadow:0 2px 10px #000;opacity:.8}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:radial-gradient(ellipse at 50% 40%,#20244b99,#050711f2 72%);z-index:5}
+.dialog{width:min(540px,100%);max-height:92dvh;overflow:auto;padding:24px 20px;border-radius:18px;text-align:center;background:linear-gradient(155deg,#171d3aef,#090d20f5);border:1px solid #a7b5ff55;box-shadow:0 20px 80px #000b,inset 0 1px #ffffff18}
+.logo{font-size:clamp(30px,8vw,54px);font-weight:1000;letter-spacing:.12em;line-height:1;background:linear-gradient(90deg,#e8edff,#8cecff,#b49aff);color:transparent;background-clip:text;text-shadow:0 0 34px #8b8bff33}
+.subtitle{margin:12px 0 20px;font-size:10px;letter-spacing:.25em;color:#9ba8d5}
+.story{font-size:12px;line-height:1.7;color:#b9c2e3;max-width:410px;margin:0 auto 20px}
+.primary,.secondary{width:100%;border-radius:12px;padding:14px 16px;font-weight:900;letter-spacing:.12em;font-size:12px;border:1px solid #c1caff66;color:#fff;cursor:pointer}
+.primary{background:linear-gradient(100deg,#625cbd,#317f9e);box-shadow:0 8px 25px #4e70ce44}
+.secondary{margin-top:9px;background:#ffffff0b}
+.small{font-size:10px;color:#818caf;line-height:1.6;margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:16px 0}
+.card{padding:13px 10px;text-align:left;border-radius:12px;border:1px solid #aebcff55;background:linear-gradient(140deg,#25294c,#11172c);min-height:110px}
+.card b{display:block;color:#e5eaff;font-size:12px;margin-bottom:6px}
+.card span{display:block;color:#aab5d9;font-size:10px;line-height:1.5}
+.card em{display:block;font-style:normal;color:#7ce6f1;font-size:9px;letter-spacing:.12em;margin-top:8px}
+#toast{position:fixed;left:50%;top:22%;transform:translate(-50%,-10px);opacity:0;transition:.25s;z-index:4;padding:10px 15px;border-radius:10px;background:#141a35ee;border:1px solid #aab9ff66;color:#e8edff;font-size:11px;pointer-events:none}
+#pauseBtn{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 122px);pointer-events:auto;border:1px solid #aebcff55;background:#11182bcc;color:#dfe5ff;border-radius:8px;padding:6px 9px;font-size:10px}
+@media(min-width:700px){#stickBase{left:40px;bottom:35px}#attack{right:42px;bottom:48px}#dash{right:150px;bottom:40px}#nova{right:45px;bottom:150px}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas><div id="vignette"></div>
+<div id="hud">
+ <div class="top"><div><div class="brand">VOIDBOUND // LAST CYCLE</div><div class="panel stats">
+  <div class="statline"><span>VITALITY</span><b id="hpText">100 / 100</b></div><div class="bar"><div id="hpFill" class="fill"></div></div>
+  <div class="statline"><span>VOID CHARGE</span><b id="energyText">0 / 100</b></div><div class="bar"><div id="xpFill" class="fill"></div></div>
+ </div></div><div class="room" id="roomText">SECTOR 01 · THE SHATTER</div></div>
+ <canvas id="minimap" width="148" height="116"></canvas>
+ <div id="rightStats">SHARDS <b id="shards">0</b><br>LEVEL <b id="level">1</b><br>ELIMINATIONS <b id="kills">0</b></div>
+ <div id="bossBar" class="panel"><div id="bossName">THE WARDEN</div><div class="bar"><div id="bossFill" class="fill"></div></div></div>
+ <button id="pauseBtn">Ⅱ PAUSE</button>
+ <div id="controls">
+  <div id="stickBase"><div id="stick"></div></div>
+  <button id="attack" class="action">STRIKE</button><button id="dash" class="action">DASH</button><button id="nova" class="action">NOVA</button>
+  <button id="interact" class="action">ENTER NEXT SECTOR</button>
+ </div>
+ <div id="hint">THE VOID IS LISTENING</div>
+</div>
+<div id="toast"></div>
+<div id="overlay"><div class="dialog" id="dialog">
+ <div class="logo">VOIDBOUND</div><div class="subtitle">ECHOES OF THE LAST CYCLE</div>
+ <p class="story">Королевство исчезло за один бесконечный закат. Ты — последний Проводник, связанный с сердцем Бездны. Пройди сквозь меняющиеся сектора, собери реликвии и разорви цикл, который переписывает саму реальность.</p>
+ <button class="primary" id="start">НАЧАТЬ ЗАБЕГ</button>
+ <button class="secondary" id="how">КАК ИГРАТЬ</button>
+ <div class="small">МОБИЛЬНОЕ УПРАВЛЕНИЕ: джойстик · STRIKE · DASH · NOVA<br>Игра сохраняет лучший результат на этом устройстве.</div>
+</div></div>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id),canvas=$('game'),ctx=canvas.getContext('2d'),mini=$('minimap').getContext('2d');
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+let W=0,H=0,DPR=1,last=0,elapsed=0,screen='menu',room=1,shards=0,kills=0,level=1,xp=0,xpNeed=30,shake=0,flash=0,toastTimer=0;
+let player,enemies=[],bullets=[],enemyShots=[],particles=[],pickups=[],decor=[],relics=[],roomsCleared=0,attackHeld=false,stick={x:0,y:0,id:null},keys={};
+const biomes=[
+ {name:'THE SHATTER',sub:'Fallen Kingdom',floor:'#11182b',glow:'#547da8',accent:'#8ceaff'},
+ {name:'ROOTWAKE',sub:'Forest of Oblivion',floor:'#101e24',glow:'#4c9d79',accent:'#9bf0bd'},
+ {name:'CINDER VEIL',sub:'Ashen Abyss',floor:'#241722',glow:'#b85b65',accent:'#ffad87'},
+ {name:'PALE SILENCE',sub:'Frozen Tomb',floor:'#172331',glow:'#6c9ed0',accent:'#c8efff'},
+ {name:'THE NULL',sub:'Heart of the Void',floor:'#1b1530',glow:'#9b69e7',accent:'#d7b4ff'}
+];
+const relicPool=[
+ ['Glass Comet','Каждая четвёртая атака выпускает быстрый осколок.','+18% скорость атаки','speed'],
+ ['Heart of Moss','Победа над элитным врагом восстанавливает здоровье.','+20 к максимуму здоровья','health'],
+ ['Graviton Seal','Удары слегка притягивают ближайших врагов.','+15% радиус NOVA','nova'],
+ ['Ashen Crown','Наносишь больше урона врагам с полным здоровьем.','+22% урон','damage'],
+ ['Mirror Thread','Рывок оставляет за собой защитный след.','+1 заряд рывка','dash'],
+ ['Starved Hourglass','Подбор осколков даёт немного энергии.','+35% энергия от осколков','energy'],
+ ['Warden’s Eye','Снаряды летят быстрее и точнее.','+25% скорость снарядов','shot'],
+ ['Quiet Bloom','После комнаты без урона получаешь лечение.','+регенерация между комнатами','regen']
+];
+const enemyDefs={
+ wisp:{name:'Wisp',hp:25,speed:70,damage:8,r:10,color:'#7be6ed',kind:'chase',xp:7},
+ stalker:{name:'Stalker',hp:48,speed:48,damage:12,r:14,color:'#c18aff',kind:'chase',xp:11},
+ spitter:{name:'Spitter',hp:36,speed:32,damage:9,r:13,color:'#ff9d87',kind:'shoot',xp:10},
+ brute:{name:'Hollow Brute',hp:105,speed:22,damage:20,r:21,color:'#e6b56f',kind:'chase',xp:18},
+ boss:{name:'The Warden',hp:560,speed:28,damage:22,r:34,color:'#ff648a',kind:'boss',xp:100}
+};
+function resize(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=Math.floor(W*DPR);canvas.height=Math.floor(H*DPR);canvas.style.width=W+'px';canvas.style.height=H+'px';ctx.setTransform(DPR,0,0,DPR,0,0)}
+addEventListener('resize',resize);resize();
+function toast(t){$('toast').textContent=t;$('toast').style.opacity=1;$('toast').style.transform='translate(-50%,0)';toastTimer=2}
+function ui(){if(!player)return;$('hpText').textContent=Math.ceil(player.hp)+' / '+player.maxHp;$('hpFill').style.width=100*player.hp/player.maxHp+'%';$('energyText').textContent=Math.floor(player.energy)+' / 100';$('xpFill').style.width=100*xp/xpNeed+'%';$('shards').textContent=shards;$('kills').textContent=kills;$('level').textContent=level;$('roomText').textContent='SECTOR '+String(room).padStart(2,'0')+' · '+biomes[Math.min(4,Math.floor((room-1)/3))].name}
+function reset(){room=1;shards=0;kills=0;level=1;xp=0;xpNeed=30;elapsed=0;roomsCleared=0;relics=[];player={x:0,y:0,r:13,hp:100,maxHp:100,speed:185,damage:24,rate:.32,cool:0,dash:0,dashCd:0,dashCharges:1,maxDash:1,energy:0,energyGain:1,nova:0,invuln:0,aim:0,moveX:0,moveY:0,shotCount:0,regen:0};enemies=[];bullets=[];enemyShots=[];particles=[];pickups=[];decor=[];makeRoom();ui()}
+function makeRoom(){delete $('interact').dataset.ready;enemies=[];bullets=[];enemyShots=[];pickups=[];decor=[];player.x=0;player.y=0;player.invuln=1.1;let biome=biomes[Math.min(4,Math.floor((room-1)/3))];for(let i=0;i<55;i++){let x=rand(-W*.8,W*.8),y=rand(-H*.8,H*.8);decor.push({x,y,r:rand(2,17),a:rand(.08,.35),type:Math.random()})}
+let count=Math.min(5+room*1.25,18);for(let i=0;i<count;i++){let type=room%5===0&&i===0?'brute':(['wisp','stalker','spitter'][Math.floor(rand(0,Math.min(3,1+room/3))) ]||'wisp');spawnEnemy(type,rand(-W*.42,W*.42),rand(-H*.35,H*.35))}
+if(room%4===0){spawnEnemy('brute',rand(-W*.3,W*.3),rand(-H*.3,H*.3))}
+if(room%5===0){spawnEnemy('boss',0,-H*.32);$('bossBar').style.display='block'}else{$('bossBar').style.display='none'}
+$('interact').style.display='none';$('hint').textContent=room===1?'THE VOID IS LISTENING':'SECTOR '+room+' — CLEAR THE HOSTILES';ui()}
+function spawnEnemy(type,x,y){let d=enemyDefs[type],scale=1+Math.max(0,room-1)*.075;let e={type,x,y,r:d.r,hp:d.hp*scale,maxHp:d.hp*scale,speed:d.speed*(1+room*.012),damage:d.damage*(1+room*.035),color:d.color,kind:d.kind,cool:rand(.5,1.8),phase:rand(0,TAU),hit:0};enemies.push(e);return e}
+function burst(x,y,color,n=10,power=100){for(let i=0;i<n;i++){let a=rand(0,TAU),s=rand(power*.25,power);particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:rand(.25,.7),max:.7,r:rand(1,3.5),color})}}
+function drop(x,y){let r=Math.random();if(r<.2)pickups.push({x,y,type:'heal',r:8});else if(r<.65)pickups.push({x,y,type:'shard',r:7});}
+function damageEnemy(e,n){e.hp-=n;e.hit=.12;burst(e.x,e.y,e.color,4,50);if(e.hp<=0){let idx=enemies.indexOf(e);if(idx<0)return;enemies.splice(idx,1);kills++;xp+=enemyDefs[e.type].xp;shards+=e.type==='boss'?35:e.type==='brute'?5:1;drop(e.x,e.y);burst(e.x,e.y,e.color,e.type==='boss'?38:14,150);if(e.type==='boss'){toast('WARDEN DEFEATED · RELIC SHARD +35');player.energy=100}else toast('+'+enemyDefs[e.type].xp+' ECHO');if(xp>=xpNeed)levelUp();if(e.type==='boss')$('bossBar').style.display='none';ui()}}
+function levelUp(){xp-=xpNeed;level++;xpNeed=Math.floor(xpNeed*1.35);screen='upgrade';showUpgrade()}
+function showUpgrade(){let choices=[['Aether Veins','Максимум здоровья +18, восстановить 18 HP.','SURVIVAL',()=>{player.maxHp+=18;player.hp=Math.min(player.maxHp,player.hp+18)}],['Rift Edge','Урон оружия +20%.','OFFENSE',()=>player.damage*=1.2],['Swift Current','Скорость движения +12%.','MOBILITY',()=>player.speed*=1.12],['Deep Reservoir','Энергия NOVA накапливается быстрее.','VOID',()=>player.energyGain*=1.3],['Twin Echo','Шанс выпустить дополнительный снаряд.','WEAPON',()=>player.shotCount=Math.min(3,player.shotCount+1)],['Quickened Pulse','Скорость атаки +16%.','OFFENSE',()=>player.rate*=.84]];choices.sort(()=>Math.random()-.5);$('dialog').innerHTML='<div class="logo" style="font-size:28px">ASCENSION</div><div class="subtitle">LEVEL '+level+' · CHOOSE AN ECHO</div><p class="story">Реальность треснула. Выбери одно усиление, которое останется с тобой в этом забеге.</p><div class="cards">'+choices.slice(0,4).map((c,i)=>'<button class="card" data-up="'+i+'"><b>'+c[0]+'</b><span>'+c[1]+'</span><em>'+c[2]+'</em></button>').join('')+'</div>';$('dialog').querySelectorAll('[data-up]').forEach((b)=>b.addEventListener('click',()=>{let c=choices[+b.dataset.up];c[3]();screen='playing';$('overlay').style.display='none';toast(c[0]+' ACQUIRED');ui()}));$('overlay').style.display='grid'}
+function showMenu(){screen='menu';$('overlay').style.display='grid';$('dialog').innerHTML='<div class="logo">VOIDBOUND</div><div class="subtitle">ECHOES OF THE LAST CYCLE</div><p class="story">Королевство исчезло за один бесконечный закат. Ты — последний Проводник, связанный с сердцем Бездны. Пройди сквозь меняющиеся сектора, собери реликвии и разорви цикл.</p><button class="primary" id="start">НАЧАТЬ ЗАБЕГ</button><button class="secondary" id="how">КАК ИГРАТЬ</button><div class="small">Сенсорный джойстик · STRIKE · DASH · NOVA<br>Каждый сектор меняет врагов, окружение и испытания.</div>';$('start').onclick=startGame;$('how').onclick=showHow}
+function showHow(){$('dialog').innerHTML='<div class="logo" style="font-size:30px">FIELD GUIDE</div><div class="subtitle">ПРАВИЛА ВЫЖИВАНИЯ</div><p class="story" style="text-align:left"><b>Движение:</b> удерживай джойстик слева.<br><b>STRIKE:</b> автоматический удар по ближайшей цели в радиусе.<br><b>DASH:</b> короткий рывок с временной защитой.<br><b>NOVA:</b> потрать заряд Бездны, чтобы нанести урон вокруг себя.<br><b>Реликвии:</b> после победы над Стражем выбирай артефакт.<br><b>Цель:</b> пройди пять биомов и доберись до Сердца Бездны.</p><button class="primary" id="back">ПОНЯТНО</button>';$('back').onclick=showMenu}
+function startGame(){reset();screen='playing';$('overlay').style.display='none';toast('SECTOR 01 · ENTER THE SHATTER')}
+$('start').onclick=startGame;$('how').onclick=showHow;
+function nearest(){let best=null,bd=Infinity;for(let e of enemies){let d=dist(player,e);if(d<bd){bd=d;best=e}}return best}
+function attack(){if(screen!=='playing'||player.cool>0)return;let e=nearest();if(!e||dist(player,e)>245)return;player.cool=player.rate;let a=Math.atan2(e.y-player.y,e.x-player.x);player.aim=a;let count=1+player.shotCount;for(let i=0;i<count;i++){let ang=a+(i-(count-1)/2)*.14;bullets.push({x:player.x+Math.cos(ang)*18,y:player.y+Math.sin(ang)*18,vx:Math.cos(ang)*550,vy:Math.sin(ang)*550,life:.55,r:4,damage:player.damage,color:'#b7f5ff'})}burst(player.x+Math.cos(a)*18,player.y+Math.sin(a)*18,'#8deeff',3,35)}
+function dash(){if(screen!=='playing'||player.dashCd>0)return;let mx=player.moveX,my=player.moveY;if(Math.hypot(mx,my)<.1){mx=Math.cos(player.aim);my=Math.sin(player.aim)}let m=Math.hypot(mx,my)||1;player.dash=.2;player.dashCd=1.35;player.invuln=.35;player.vx=mx/m*680;player.vy=my/m*680;burst(player.x,player.y,'#9b8cff',18,130)}
+function nova(){if(screen!=='playing'||player.energy<100)return;player.energy=0;player.nova=.55;let radius=210;for(let e of [...enemies])if(dist(player,e)<radius+e.r)damageEnemy(e,player.damage*3.1);burst(player.x,player.y,'#79e9ff',55,250);shake=12;toast('VOID NOVA')}
+function update(dt){elapsed+=dt;if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0){$('toast').style.opacity=0;$('toast').style.transform='translate(-50%,-10px)'}}if(screen!=='playing')return;
+player.cool=Math.max(0,player.cool-dt);player.dashCd=Math.max(0,player.dashCd-dt);player.invuln=Math.max(0,player.invuln-dt);player.dash=Math.max(0,player.dash-dt);player.nova=Math.max(0,player.nova-dt);
+let mx=stick.x,my=stick.y;if(keys.w||keys.ArrowUp)my-=1;if(keys.s||keys.ArrowDown)my+=1;if(keys.a||keys.ArrowLeft)mx-=1;if(keys.d||keys.ArrowRight)mx+=1;let mag=Math.hypot(mx,my);if(mag>1){mx/=mag;my/=mag}player.moveX=mx;player.moveY=my;
+if(player.dash>0){player.x+=player.vx*dt;player.y+=player.vy*dt}else{player.x+=mx*player.speed*dt;player.y+=my*player.speed*dt;player.vx=0;player.vy=0}
+player.x=clamp(player.x,-W*.48,W*.48);player.y=clamp(player.y,-H*.43,H*.43);
+if(attackHeld)attack();player.energy=clamp(player.energy+dt*player.energyGain*1.6,0,100);
+for(let e of [...enemies]){e.cool-=dt;e.hit=Math.max(0,e.hit-dt);e.phase+=dt*2;let dx=player.x-e.x,dy=player.y-e.y,d=Math.hypot(dx,dy)||1;if(e.kind==='shoot'){if(d>190){e.x+=dx/d*e.speed*dt;e.y+=dy/d*e.speed*dt}else if(d<145){e.x-=dx/d*e.speed*.65*dt;e.y-=dy/d*e.speed*.65*dt}if(e.cool<=0&&d<430){e.cool=1.7;enemyShots.push({x:e.x,y:e.y,vx:dx/d*180,vy:dy/d*180,life:3,r:6,damage:e.damage})}}else{let sp=e.speed*(e.type==='boss'&&e.hp<e.maxHp*.5?1.35:1);e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt;if(e.type==='boss'&&e.cool<=0&&d<360){e.cool=2.2;for(let i=0;i<8;i++){let a=i*TAU/8;enemyShots.push({x:e.x,y:e.y,vx:Math.cos(a)*135,vy:Math.sin(a)*135,life:3,r:7,damage:e.damage*.65})}}}
+if(d<e.r+player.r+3&&player.invuln<=0){player.hp-=e.damage*dt*.8;player.invuln=.12;shake=3;if(player.hp<=0)gameOver()}
+}
+for(let b of [...bullets]){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;let hit=enemies.find(e=>dist(e,b)<e.r+b.r);if(hit){damageEnemy(hit,b.damage);b.life=0}if(b.life<=0)bullets.splice(bullets.indexOf(b),1)}
+for(let b of [...enemyShots]){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(dist(b,player)<b.r+player.r&&player.invuln<=0){player.hp-=b.damage;player.invuln=.45;b.life=0;burst(player.x,player.y,'#ff778f',8,65);if(player.hp<=0)gameOver()}if(b.life<=0)enemyShots.splice(enemyShots.indexOf(b),1)}
+for(let p of [...pickups]){p.y+=Math.sin(elapsed*3+p.x)*.2;if(dist(p,player)<p.r+player.r+8){if(p.type==='heal'){player.hp=Math.min(player.maxHp,player.hp+24);toast('VITALITY +24')}else{shards+=1;player.energy=clamp(player.energy+8,0,100)}pickups.splice(pickups.indexOf(p),1);ui()}}
+for(let p of [...particles]){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.96;p.vy*=.96;p.life-=dt;if(p.life<=0)particles.splice(particles.indexOf(p),1)}
+if(enemies.length===0){roomsCleared++;if(!document.getElementById('interact').dataset.ready){$('hint').textContent='SECTOR CLEARED · GATE UNSEALED';$('interact').style.display='block';$('interact').dataset.ready='1';if(player.hp<player.maxHp)player.hp=Math.min(player.maxHp,player.hp+8);ui()}}
+if(player.regen>0)player.hp=Math.min(player.maxHp,player.hp+player.regen*dt);ui()}
+function gameOver(){screen='dead';let best=Math.max(+(localStorage.getItem('voidboundBest')||0),room);localStorage.setItem('voidboundBest',best);$('dialog').innerHTML='<div class="logo" style="font-size:34px">CYCLE ENDED</div><div class="subtitle">THE VOID REMEMBERS</div><p class="story">Ты достиг сектора '+room+'. Уничтожено противников: '+kills+'. Собрано осколков: '+shards+'. Лучший сектор: '+best+'. Каждый конец оставляет знание для следующего забега.</p><button class="primary" id="again">НОВЫЙ ЗАБЕГ</button><button class="secondary" id="menu">В ГЛАВНОЕ МЕНЮ</button>';$('again').onclick=startGame;$('menu').onclick=showMenu;$('overlay').style.display='grid'}
+function nextRoom(){room++;delete $('interact').dataset.ready;if(room===16){screen='victory';$('dialog').innerHTML='<div class="logo">CYCLE BROKEN</div><div class="subtitle">THE HEART IS SILENT</div><p class="story">Ты прошёл сквозь все пять биомов и достиг Сердца Бездны. Цикл разорван — по крайней мере, на этот раз.</p><button class="primary" id="again">ИГРАТЬ СНОВА</button>';$('again').onclick=startGame;$('overlay').style.display='grid';return}if(room%3===0){let r=relicPool[Math.floor(Math.random()*relicPool.length)];if(!relics.includes(r[0])){relics.push(r[0]);applyRelic(r);toast('RELIC FOUND · '+r[0])}}makeRoom()}
+function applyRelic(r){switch(r[3]){case'speed':player.rate*=.82;break;case'health':player.maxHp+=20;player.hp+=20;break;case'nova':player.damage*=1.05;break;case'damage':player.damage*=1.22;break;case'dash':player.maxDash++;break;case'energy':player.energyGain*=1.35;break;case'shot':player.shotCount=Math.min(3,player.shotCount+1);break;case'regen':player.regen+=.6;break}}
+function draw(){ctx.clearRect(0,0,W,H);let biome=biomes[Math.min(4,Math.floor((room-1)/3))];let bg=ctx.createRadialGradient(W/2,H/2,20,W/2,H/2,Math.max(W,H)*.8);bg.addColorStop(0,biome.floor);bg.addColorStop(1,'#050713');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+let camX=player?player.x:0,camY=player?player.y:0;ctx.save();ctx.translate(W/2-camX,H/2-camY);
+ctx.strokeStyle=biome.glow+'22';ctx.lineWidth=1;let step=54;for(let x=Math.floor((camX-W)/step)*step;x<camX+W;x+=step){ctx.beginPath();ctx.moveTo(x,camY-H);ctx.lineTo(x,camY+H);ctx.stroke()}for(let y=Math.floor((camY-H)/step)*step;y<camY+H;y+=step){ctx.beginPath();ctx.moveTo(camX-W,y);ctx.lineTo(camX+W,y);ctx.stroke()}
+for(let d of decor){ctx.globalAlpha=d.a;ctx.fillStyle=biome.glow;ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,TAU);ctx.fill();ctx.globalAlpha=1}
+for(let p of pickups){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(elapsed);ctx.shadowBlur=18;ctx.shadowColor=p.type==='heal'?'#ff718c':'#76eaff';ctx.fillStyle=p.type==='heal'?'#ff829a':'#83efff';ctx.beginPath();ctx.moveTo(0,-p.r);ctx.lineTo(p.r,0);ctx.lineTo(0,p.r);ctx.lineTo(-p.r,0);ctx.closePath();ctx.fill();ctx.restore()}
+for(let b of bullets){ctx.fillStyle=b.color;ctx.shadowBlur=14;ctx.shadowColor=b.color;ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();ctx.shadowBlur=0}
+for(let b of enemyShots){ctx.fillStyle='#ff829d';ctx.shadowBlur=12;ctx.shadowColor='#ff527b';ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,TAU);ctx.fill();ctx.shadowBlur=0}
+for(let e of enemies)drawEnemy(e);
+for(let p of particles){ctx.globalAlpha=clamp(p.life/p.max,0,1);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,TAU);ctx.fill();ctx.globalAlpha=1}
+if(player)drawPlayer();ctx.restore();drawMini();if(shake>0)shake=Math.max(0,shake-.6)}
+function drawEnemy(e){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(e.phase*.12);ctx.shadowBlur=e.type==='boss'?30:16;ctx.shadowColor=e.color;ctx.fillStyle=e.hit>0?'#fff':e.color;ctx.beginPath();let sides=e.type==='boss'?8:e.type==='brute'?6:4;for(let i=0;i<sides;i++){let a=i*TAU/sides,r=e.r*(i%2?.78:1);ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#11152b';ctx.beginPath();ctx.arc(-e.r*.25,-e.r*.12,2.4,0,TAU);ctx.arc(e.r*.25,-e.r*.12,2.4,0,TAU);ctx.fill();ctx.restore();if(e.hp<e.maxHp){ctx.fillStyle='#28243b';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2,3);ctx.fillStyle=e.type==='boss'?'#ff718f':'#a7f2ef';ctx.fillRect(e.x-e.r,e.y-e.r-9,e.r*2*e.hp/e.maxHp,3)}if(e.type==='boss'){$('bossFill').style.width=100*e.hp/e.maxHp+'%'}}
+function drawPlayer(){ctx.save();ctx.translate(player.x,player.y);ctx.rotate(player.aim);ctx.shadowBlur=24;ctx.shadowColor='#6ce7ff';ctx.fillStyle=player.invuln>0&&Math.floor(elapsed*18)%2?'#fff':'#c3d8ff';ctx.beginPath();ctx.moveTo(19,0);ctx.lineTo(-10,-12);ctx.lineTo(-6,0);ctx.lineTo(-10,12);ctx.closePath();ctx.fill();ctx.fillStyle='#5669a9';ctx.beginPath();ctx.arc(-2,0,5,0,TAU);ctx.fill();ctx.restore();if(player.nova>0){ctx.strokeStyle='#7ceaff';ctx.lineWidth=5*(player.nova/.55);ctx.globalAlpha=player.nova/.55;ctx.beginPath();ctx.arc(player.x,player.y,210*(1-player.nova/.55),0,TAU);ctx.stroke();ctx.globalAlpha=1}}
+function drawMini(){if(!player)return;let c=$('minimap');mini.clearRect(0,0,c.width,c.height);mini.fillStyle='#0a1024';mini.fillRect(0,0,c.width,c.height);mini.strokeStyle='#6376a8';mini.strokeRect(5,5,c.width-10,c.height-10);for(let e of enemies){mini.fillStyle=e.type==='boss'?'#ff6384':'#c58cff';mini.fillRect(c.width/2+(e.x-player.x)*.12-2,c.height/2+(e.y-player.y)*.12-2,4,4)}mini.fillStyle='#8cf4ff';mini.beginPath();mini.arc(c.width/2,c.height/2,4,0,TAU);mini.fill()}
+function loop(t){let dt=Math.min(.033,(t-last)/1000||0);last=t;if(screen==='playing')update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+function bindHold(id,down,up){let el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);down()});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,e=>{e.preventDefault();up()}))}
+let base=$('stickBase'),knob=$('stick');base.addEventListener('pointerdown',e=>{e.preventDefault();stick.id=e.pointerId;base.setPointerCapture(e.pointerId);moveStick(e)});base.addEventListener('pointermove',e=>{if(stick.id===e.pointerId){e.preventDefault();moveStick(e)}});function moveStick(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),m=Math.hypot(dx,dy),max=39;if(m>max){dx=dx/m*max;dy=dy/m*max}stick.x=dx/max;stick.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+function releaseStick(e){if(stick.id===e.pointerId){stick.id=null;stick.x=0;stick.y=0;knob.style.transform='translate(0,0)'}}['pointerup','pointercancel','lostpointercapture'].forEach(ev=>base.addEventListener(ev,releaseStick));
+bindHold('attack',()=>attackHeld=true,()=>attackHeld=false);$('dash').addEventListener('pointerdown',e=>{e.preventDefault();dash()});$('nova').addEventListener('pointerdown',e=>{e.preventDefault();nova()});$('interact').addEventListener('pointerdown',e=>{e.preventDefault();nextRoom()});
+$('pauseBtn').addEventListener('click',()=>{if(screen==='playing'){screen='paused';$('dialog').innerHTML='<div class="logo" style="font-size:34px">PAUSED</div><div class="subtitle">CYCLE SUSPENDED</div><button class="primary" id="resume">ПРОДОЛЖИТЬ</button><button class="secondary" id="quit">В ГЛАВНОЕ МЕНЮ</button>';$('resume').onclick=()=>{screen='playing';$('overlay').style.display='none'};$('quit').onclick=showMenu;$('overlay').style.display='grid'}});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' '){e.preventDefault();dash()}if(e.key.toLowerCase()==='q')nova();if(e.key==='Escape')$('pauseBtn').click()});addEventListener('keyup',e=>keys[e.key]=false);
+$('attack').addEventListener('contextmenu',e=>e.preventDefault());
+showMenu();
+})();
+</script>
+</body></html>
